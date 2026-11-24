@@ -105,8 +105,8 @@ layout_mode = 2
 size_flags_horizontal = 0
 theme_override_colors/font_color = Color(0, 0, 0, 1)
 text = "up/down arrow to move
-left/right to change lane"
-horizontal_alignment = 1
+left/right to change lane
+pgup/pgdw to change car max"
 
 [node name="spacer" type="Control" parent="UI/VBoxContainer"]
 custom_minimum_size = Vector2(0, 20)
