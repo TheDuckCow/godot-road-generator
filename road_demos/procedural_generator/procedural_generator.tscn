@@ -63,6 +63,7 @@ prior_pt_init = NodePath("../RP_002")
 
 [node name="ActorSpawner" type="Node3D" parent="RoadManager/Road_001/RP_001"]
 script = ExtResource("8_8qnhs")
+spawn_time_min = 1.0
 actor_manager_path = NodePath("../../../vehicles")
 
 [node name="RP_002" type="Node3D" parent="RoadManager/Road_001"]
@@ -77,6 +78,7 @@ next_pt_init = NodePath("../RP_001")
 
 [node name="ActorSpawner" type="Node3D" parent="RoadManager/Road_001/RP_002"]
 script = ExtResource("8_8qnhs")
+spawn_time_min = 1.0
 actor_manager_path = NodePath("../../../vehicles")
 
 [node name="UI" type="Control" parent="."]
@@ -106,7 +108,10 @@ size_flags_horizontal = 0
 theme_override_colors/font_color = Color(0, 0, 0, 1)
 text = "up/down arrow to move
 left/right to change lane
-pgup/pgdw to change car max"
+pgup/pgdw to change car limit
+home/end to change road length
+insert/delete to change spawn time
+backspace/'/' to change lane limit"
 
 [node name="spacer" type="Control" parent="UI/VBoxContainer"]
 custom_minimum_size = Vector2(0, 20)

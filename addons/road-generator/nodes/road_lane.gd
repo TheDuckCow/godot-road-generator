@@ -181,12 +181,26 @@ func connect_next(next: RoadLane) -> void:
 	next.lane_prior = next.get_path_to(self)
 
 
+## Disconnect this lane from the one in front of it
 func disconnect_next() -> void:
 	if self.lane_next_ptr == null:
 		return
-	assert(self.lane_next_ptr.lane_prior_ptr == self)
-	self.lane_next_ptr.lane_prior = NodePath("")
+	if self.lane_next_ptr.lane_prior_ptr != self:
+		push_warning("RoadLane ", self, " forward connected to ", self.lane_next_ptr, " but it isn't connected back")
+	else:
+		self.lane_next_ptr.lane_prior = NodePath("")
 	self.lane_next = NodePath("")
+
+
+## Disconnect this lane from the one in the back of it
+func disconnect_prior() -> void:
+	if self.lane_prior_ptr == null:
+		return
+	if self.lane_prior_ptr.lane_next_ptr != self:
+		push_warning("RoadLane ", self, " backward connected to ", self.lane_prior_ptr, " but it isn't connected back")
+	else:
+		self.lane_prior_ptr.lane_next = NodePath("")
+	self.lane_prior = NodePath("")
 
 
 ## Register a car to be connected to (on, following) this lane.

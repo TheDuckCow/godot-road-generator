@@ -1,8 +1,8 @@
-@tool
 extends Node3D
 
 ## simple RoadLane with override to despawn anyone assigned to it
 class DespawnRoadLane extends RoadLane:
+	@warning_ignore("missing_tool")
 	var _actor_manager = null
 
 	func _init(actor_manager):
@@ -31,7 +31,7 @@ class DespawnRoadLane extends RoadLane:
 ## is a child
 
 ## Minimum spawn time for each of the lanes (in seconds)
-@export var spawn_time_min: float = 1: set = _set_spawn_time_min
+@export var spawn_time_min: float = 0.5: set = _set_spawn_time_min
 ## Maximum spawn time for each of the lanes (in seconds)
 @export var spawn_time_max: float = 4: set = _set_spawn_time_max
 ## Delay (in seconds) between 2 spawn events, to be considered separate
@@ -286,8 +286,7 @@ func _detach() -> void:
 		var lane := _despawn_lane_links[idx]
 		assert(is_instance_valid(lane))
 		_despawn_lanes[idx].disconnect_next()
-		if _despawn_lanes[idx].lane_prior_ptr:
-			_despawn_lanes[idx].lane_prior_ptr.disconnect_next()
+		_despawn_lanes[idx].disconnect_prior()
 		if DEBUG_OUT:
 			prints(self, "Unlinked despawn lane", _despawn_lanes[idx], "from lane", lane)
 	_despawn_lane_links = []
