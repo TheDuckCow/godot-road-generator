@@ -3,6 +3,8 @@ extends Node3D
 const RoadActorManager = preload("road_actor_manager.gd")
 const RoadActorSpawner = preload("road_actor_spawner.gd")
 
+const LANE_DIFF := 3  ## Max lane count difference between two RoadPoints
+
 ## How far ahead of the camera will we let a new RoadPoint be added
 @export var max_rp_distance: int = 200
 ## How much buffer around this max dist to avoid adding new RPs
@@ -120,13 +122,22 @@ func add_next_rp(rp: RoadPoint, dir: int) -> void:
 
 	new_rp.traffic_dir=[]
 	new_rp.lanes=[]
+	
+	var rev_prior_lanes := rp.get_rev_lane_count()
+	var fwd_prior_lanes := rp.get_fwd_lane_count()
+	
+	var rev_lane_count := road_gen_rand.randi_range(
+		max(rev_prior_lanes - LANE_DIFF, 1),
+		min(rev_prior_lanes + LANE_DIFF, max_lanes))
+	var fwd_lane_count := road_gen_rand.randi_range(
+		max(fwd_prior_lanes - LANE_DIFF, 1),
+		min(fwd_prior_lanes + LANE_DIFF, max_lanes))
 
-	for idx in range(road_gen_rand.randi_range(1, max_lanes)):
+	for idx in range(rev_lane_count):
 		new_rp.traffic_dir.append(RoadPoint.LaneDir.REVERSE)
-		new_rp.lanes.append(RoadPoint.LaneType.SLOW)
-	for idx in range(road_gen_rand.randi_range(1, max_lanes)):
+	for idx in range(fwd_lane_count):
 		new_rp.traffic_dir.append(RoadPoint.LaneDir.FORWARD)
-		new_rp.lanes.append(RoadPoint.LaneType.SLOW)
+	new_rp.assign_lanes()  # Automatically sets the correct lane texturing
 
 	# Placement of a new roadpoint with interval no larger than buffer,
 	# to avoid flicker removal/adding with the culling system
