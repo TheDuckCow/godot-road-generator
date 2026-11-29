@@ -1,0 +1,48 @@
+[gd_scene load_steps=3 format=3 uid="uid://dbobt76hlib3p"]
+
+[ext_resource type="Script" uid="uid://dynytbyv2a83c" path="res://road_demos/demo_resources/demo_ui_plus_minus.gd" id="1_x5xsc"]
+
+[sub_resource type="LabelSettings" id="LabelSettings_6g4d7"]
+font_size = 24
+
+[node name="DemoUiPlusMinus" type="Control"]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 3
+anchors_preset = 0
+script = ExtResource("1_x5xsc")
+
+[node name="HBoxContainer" type="HBoxContainer" parent="."]
+layout_mode = 0
+offset_right = 40.0
+offset_bottom = 40.0
+
+[node name="Plus" type="Button" parent="HBoxContainer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 0)
+layout_mode = 2
+text = "+"
+
+[node name="Value" type="Label" parent="HBoxContainer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(100, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0, 0, 0, 1)
+text = "value"
+label_settings = SubResource("LabelSettings_6g4d7")
+horizontal_alignment = 1
+
+[node name="Minus" type="Button" parent="HBoxContainer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 0)
+layout_mode = 2
+text = "-"
+
+[node name="Label" type="Label" parent="HBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0, 0, 0, 1)
+text = "Label"
+label_settings = SubResource("LabelSettings_6g4d7")
+
+[connection signal="pressed" from="HBoxContainer/Plus" to="." method="_on_plus_pressed"]
+[connection signal="pressed" from="HBoxContainer/Minus" to="." method="_on_minus_pressed"]

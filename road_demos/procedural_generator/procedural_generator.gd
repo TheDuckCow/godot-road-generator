@@ -13,7 +13,9 @@ const RoadActorSpawner = preload("road_actor_spawner.gd")
 @export var max_lanes: int = 5
 
 ## High limit of vehicle spawning time
-@export var max_spawn_time: float = 4
+@export var max_spawn_time: float = 4:
+	get: return max_spawn_time
+	set(val): max_spawn_time = val; _set_spawner_time()
 
 ## Node used to calcualte distances
 @export var target_node: NodePath
@@ -38,12 +40,17 @@ func _init() -> void:
 func _ready() -> void:
 	for edge_rp_path in container.edge_rp_locals:
 		spawners.append(container.get_node(edge_rp_path).get_node("ActorSpawner"))
-		spawners.back().spawn_time_max = max_spawn_time
+	_set_spawner_time()
 
 
 func _physics_process(_delta: float) -> void:
 	update_road()
 	update_stats()
+
+
+func _set_spawner_time() -> void:
+	for spawner in spawners:
+		spawner.spawn_time_max = max_spawn_time
 
 
 func xz_target_distance_to(_target: Node3D) -> float:
@@ -117,10 +124,6 @@ func add_next_rp(rp: RoadPoint, dir: int) -> void:
 	for idx in range(road_gen_rand.randi_range(1, max_lanes)):
 		new_rp.traffic_dir.append(RoadPoint.LaneDir.REVERSE)
 		new_rp.lanes.append(RoadPoint.LaneType.SLOW)
-	new_rp.traffic_dir.append(RoadPoint.LaneDir.REVERSE)
-	new_rp.lanes.append(RoadPoint.LaneType.FAST)
-	new_rp.traffic_dir.append(RoadPoint.LaneDir.FORWARD)
-	new_rp.lanes.append(RoadPoint.LaneType.FAST)
 	for idx in range(road_gen_rand.randi_range(1, max_lanes)):
 		new_rp.traffic_dir.append(RoadPoint.LaneDir.FORWARD)
 		new_rp.lanes.append(RoadPoint.LaneType.SLOW)
@@ -204,47 +207,14 @@ func update_stats() -> void:
 				_ln_cars += len(lane.get_vehicles())
 
 	var car_count: int = vehicles.get_actor_count()
-	var car_max = INF if vehicles.vehicles_max < 0 else vehicles.vehicles_max
 	var rp_count: int = len(container.get_roadpoints())
 	var _origin = target.global_transform.origin
 	var player_pos: String = "(%s, %s, %s)" % [
 		round(_origin.x), round(_origin.y), round(_origin.z)
 	]
-	info_label.text = "Roadpoints:%s\nCars: %s/%s (lane-registered %s)\nVisible distance: %s\nSpawn time: %s\nMax lanes: %s\nfps: %s\nPlayer at: %s" % [
+	info_label.text = "Roadpoints:%s\nCars: %s (lane-registered %s)\nfps: %s\nPlayer at: %s" % [
 		rp_count,
 		car_count,
-		car_max,
 		_ln_cars,
-		max_rp_distance,
-		max_spawn_time,
-		max_lanes +1,
 		Engine.get_frames_per_second(),
 		player_pos]
-
-
-func _input(event: InputEvent):
-	var new_car_max: int = 0 if vehicles.vehicles_max < 0 else vehicles.vehicles_max
-	if event.is_action_pressed("ui_page_up"):
-		new_car_max += 10
-		vehicles.vehicles_max = new_car_max
-	if event.is_action_pressed("ui_page_down"):
-		new_car_max -= 10
-		vehicles.vehicles_max = new_car_max
-
-	if event.is_action_pressed("ui_home"):
-		max_rp_distance += 50
-	if event.is_action_pressed("ui_end"):
-		max_rp_distance = max(50, max_rp_distance - 50)
-
-	if event.is_action_pressed("ui_text_backspace"):
-		max_lanes += 1
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_BACKSLASH:
-		max_lanes = max(0, max_lanes - 1)
-
-	if event.is_action_pressed("ui_text_toggle_insert_mode"):
-		max_spawn_time += 0.5
-	if event.is_action_pressed("ui_text_delete"):
-		max_spawn_time = max(0.5, max_spawn_time - 0.5)
-
-	for spawner in spawners:
-		spawner.spawn_time_max = max_spawn_time
