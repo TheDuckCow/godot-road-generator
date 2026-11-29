@@ -1,8 +1,8 @@
 extends Node3D
 
 ## simple RoadLane with override to despawn anyone assigned to it
+@warning_ignore("missing_tool")
 class DespawnRoadLane extends RoadLane:
-	@warning_ignore("missing_tool")
 	var _actor_manager = null
 
 	func _init(actor_manager):
