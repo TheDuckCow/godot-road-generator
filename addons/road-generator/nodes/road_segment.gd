@@ -33,6 +33,8 @@ enum LeftRight {
 
 const SegGeo := preload("res://addons/road-generator/procgen/segment_geo.gd")
 
+const DEBUG_OUT := false
+
 const LOWPOLY_FACTOR = 3.0
 const RAD_NINETY_DEG = PI/2 ## aka 1.5707963267949, used for offset_curve algorithm
 const EDGE_R_NAME = "edge_R" ## Name of reverse lane edge curve
@@ -670,23 +672,16 @@ func get_lanes() -> Array:
 
 ## Remove all RoadLanes attached to this RoadSegment
 func clear_lane_segments(ignore_list: Array = []) -> void:
-	for l: RoadLane in self.get_lanes():
-		if l in ignore_list or is_instance_valid(l.owner):
+	for lane: RoadLane in self.get_lanes():
+		if DEBUG_OUT:
+			print_debug("removing lane ", lane, " while removing segment ", self)
+		if lane in ignore_list or is_instance_valid(lane.owner):
 			continue
-		var ln:RoadLane = l.get_node_or_null(l.lane_next)
-		if ln && ln.lane_prior == ln.get_path_to(l):
-			ln.lane_prior = NodePath("")
-		var lp:RoadLane = l.get_node_or_null(l.lane_prior)
-		if lp && lp.lane_next == lp.get_path_to(l):
-			lp.lane_next = NodePath("")
-
-		var ll:RoadLane = l.get_node_or_null(l.lane_left)
-		if ll && ll.lane_right == ll.get_path_to(l):
-			ll.lane_right = NodePath("")
-		var lr:RoadLane = l.get_node_or_null(l.lane_right)
-		if lr && lr.lane_left == lr.get_path_to(l):
-			lr.lane_left = NodePath("")
-		l.queue_free()
+		for dir in RoadLane.MoveDir.values():
+			lane.disconnect_sequential(dir)
+		for dir in RoadLane.SideDir.values():
+			lane.disconnect_side(dir)
+		lane.queue_free()
 
 
 ## Remove all edge curves attached to this RoadSegment
@@ -751,6 +746,9 @@ func _rebuild():
 	# Always call genreate lanes, in case there are manual lanes to run connections on
 	# Internally it repsects generate_ai_lanes.
 	generate_lane_segments()
+
+	start_point.connect_segment_lanes()
+	end_point.connect_segment_lanes()
 
 
 func _update_curve():

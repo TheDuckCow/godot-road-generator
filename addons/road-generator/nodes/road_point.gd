@@ -237,11 +237,14 @@ func _exit_tree():
 	_skip_next_on_transform = true
 
 	# Proactively disconnected any connected road segments, no longer valid.
-	if is_queued_for_deletion():
-		if is_instance_valid(prior_seg):
-			prior_seg.queue_free()
-		if is_instance_valid(next_seg):
-			next_seg.queue_free()
+	if not is_queued_for_deletion():
+		return
+	if is_instance_valid(prior_seg):
+		prior_seg.queue_free()
+	if is_instance_valid(next_seg):
+		next_seg.queue_free()
+	if is_instance_valid(container):
+		container.call_deferred("update_edges")
 
 
 func _to_string():
@@ -1396,6 +1399,28 @@ func get_width_with_shoulders():
 	var total_width = get_width_without_shoulders() + shoulder_width_l + shoulder_width_r
 	return total_width
 
-# ------------------------------------------------------------------------------
+
+## Connect road lanes from the 2 segments that meed at this RP
+func connect_segment_lanes() -> void:
+	if self.prior_seg == null || self.next_seg == null:
+		return
+	# Check lanes attributed to the *prior* segment
+	for prior_ln in self.prior_seg.get_lanes():
+		if prior_ln.is_queued_for_deletion():
+			continue
+		# prior lane be set to track to a next lane
+		for next_ln in self.next_seg.get_lanes():
+			if is_instance_valid(next_ln.owner) || next_ln.is_queued_for_deletion():
+				# Don't auto update paths owned by the editor
+				continue
+			if prior_ln.lane_next_tag == next_ln.lane_prior_tag:
+				# TODO: When directionality is made consistent, we should no longer
+				# need to invert the direction assignment here.
+				if prior_ln.lane_next_tag[0] == "F":
+					next_ln.connect_sequential(next_ln.get_path_to(prior_ln), RoadLane.MoveDir.FORWARD)
+				else:
+					assert(prior_ln.lane_next_tag[0] == "R")
+					prior_ln.connect_sequential(prior_ln.get_path_to(next_ln), RoadLane.MoveDir.FORWARD)
+	# ------------------------------------------------------------------------------
 #endregion
 # ------------------------------------------------------------------------------
