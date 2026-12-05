@@ -15,6 +15,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		else:
 			back.grab_focus()
 
+	if event is InputEventMouseButton and event.is_pressed() and event.button_index == MOUSE_BUTTON_LEFT:
+		get_viewport().gui_release_focus()
+
 
 func _on_back_pressed() -> void:
 	var error = get_tree().change_scene_to_file(MAIN_SCENE)
