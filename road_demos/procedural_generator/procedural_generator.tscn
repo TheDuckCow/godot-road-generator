@@ -103,6 +103,7 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 theme = ExtResource("9_055ar")
+metadata/_edit_use_anchors_ = true
 
 [node name="VBoxContainer" type="VBoxContainer" parent="UI"]
 layout_mode = 1
@@ -223,7 +224,8 @@ theme_override_styles/normal = SubResource("StyleBoxEmpty_dv1gl")
 text = "Random lane count"
 flat = true
 
-[node name="CheckBox" type="CheckBox" parent="UI/VBoxContainer/Panel/VBoxContainer"]
+[node name="random_lanes_box" type="CheckBox" parent="UI/VBoxContainer/Panel/VBoxContainer"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/h_separation = 10
 text = "Random lane count"
@@ -234,3 +236,5 @@ transform = Transform3D(1, 0, 0, 0, 0.151382, 0.988475, 0, -0.988475, 0.151382, 
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("Environment_v4pga")
+
+[connection signal="toggled" from="UI/VBoxContainer/Panel/VBoxContainer/random_lanes_box" to="." method="_on_random_lanes_toggled"]

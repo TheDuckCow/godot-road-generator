@@ -21,11 +21,14 @@ const LANE_DIFF := 3  ## Max lane count difference between two RoadPoints
 
 ## Node used to calcualte distances
 @export var target_node: NodePath
+@export var random_lanes: bool = true
 
 @onready var container: RoadContainer = get_node("RoadManager/Road_001")
 @onready var vehicles: RoadActorManager = get_node("RoadManager/vehicles")
 @onready var target: Node = get_node_or_null(target_node)
 @onready var info_label: Label = get_node("%info_label")
+@onready var random_lanes_box: CheckBox = %random_lanes_box
+
 
 var road_gen_rand := RandomNumberGenerator.new()
 
@@ -43,6 +46,7 @@ func _ready() -> void:
 	for edge_rp_path in container.edge_rp_locals:
 		spawners.append(container.get_node(edge_rp_path).get_node("ActorSpawner"))
 	_set_spawner_time()
+	random_lanes_box.button_pressed = random_lanes
 
 
 func _physics_process(_delta: float) -> void:
@@ -123,15 +127,21 @@ func add_next_rp(rp: RoadPoint, dir: int) -> void:
 	new_rp.traffic_dir=[]
 	new_rp.lanes=[]
 	
-	var rev_prior_lanes := rp.get_rev_lane_count()
-	var fwd_prior_lanes := rp.get_fwd_lane_count()
+	var rev_lane_count: int
+	var fwd_lane_count: int
 	
-	var rev_lane_count := road_gen_rand.randi_range(
-		max(rev_prior_lanes - LANE_DIFF, 1),
-		min(rev_prior_lanes + LANE_DIFF, max_lanes))
-	var fwd_lane_count := road_gen_rand.randi_range(
-		max(fwd_prior_lanes - LANE_DIFF, 1),
-		min(fwd_prior_lanes + LANE_DIFF, max_lanes))
+	if random_lanes:
+		var rev_prior_lanes := rp.get_rev_lane_count()
+		var fwd_prior_lanes := rp.get_fwd_lane_count()
+		rev_lane_count = road_gen_rand.randi_range(
+			max(rev_prior_lanes - LANE_DIFF, 1),
+			min(rev_prior_lanes + LANE_DIFF, max_lanes))
+		fwd_lane_count = road_gen_rand.randi_range(
+			max(fwd_prior_lanes - LANE_DIFF, 1),
+			min(fwd_prior_lanes + LANE_DIFF, max_lanes))
+	else:
+		rev_lane_count = max_lanes
+		fwd_lane_count = max_lanes
 
 	for idx in range(rev_lane_count):
 		new_rp.traffic_dir.append(RoadPoint.LaneDir.REVERSE)
@@ -229,3 +239,7 @@ func update_stats() -> void:
 		_ln_cars,
 		Engine.get_frames_per_second(),
 		player_pos]
+
+
+func _on_random_lanes_toggled(toggled_on: bool) -> void:
+	random_lanes = toggled_on
