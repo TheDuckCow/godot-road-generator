@@ -85,6 +85,9 @@ func _get_auto_input() -> Vector3:
 func _get_player_input() -> Vector3:
 	if ! is_instance_valid(agent.current_lane):
 		return Vector3.ZERO
+	var focus_owner: Control = get_viewport().gui_get_focus_owner()
+	if is_instance_valid(focus_owner):
+		return Vector3.ZERO # UI node focussed, don't push inputs to actor
 
 	var dir:float = 0
 	var lane_move:int = 0

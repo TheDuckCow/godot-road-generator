@@ -10,6 +10,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		if focus_owner == back:
 			_on_back_pressed()
+		elif is_instance_valid(focus_owner):
+			focus_owner.release_focus()  # Give focus back to runtime scene
 		else:
 			back.grab_focus()
 
