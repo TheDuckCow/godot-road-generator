@@ -21,7 +21,7 @@ func _process(_delta: float) -> void:
 	if negative_is_inf && val < 0:
 		value.text = "inf"
 	else:
-		value.text = str(val)
+		value.text = str(val).trim_suffix(".0")
 
 func _get_value() -> float:
 	return clamp(get_node(node_path)[value_name], min_value, max_value)
@@ -30,6 +30,9 @@ func _set_value(val :float) -> void:
 	get_node(node_path)[value_name] = val
 
 func _on_plus_pressed() -> void:
+	if negative_is_inf and _get_value() < 0:
+		_set_value(0)
+		return
 	_set_value( min(max_value, _get_value() + step) )
 
 func _on_minus_pressed() -> void:

@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3 uid="uid://c57yq8evxe3w3"]
+[gd_scene load_steps=17 format=3 uid="uid://c57yq8evxe3w3"]
 
 [ext_resource type="Script" uid="uid://bnuy4u6ii3xov" path="res://road_demos/procedural_generator/procedural_generator.gd" id="1_hjcst"]
 [ext_resource type="Script" uid="uid://bxp3i4cnonh8y" path="res://addons/road-generator/nodes/road_manager.gd" id="2_066ph"]
@@ -12,6 +12,16 @@
 [ext_resource type="PackedScene" uid="uid://de542wwer561r" path="res://road_demos/demo_resources/demo_ui_common.tscn" id="10_farmj"]
 [ext_resource type="PackedScene" uid="uid://7fuf8ius41m3" path="res://road_demos/demo_resources/road_lane_debug.tscn" id="11_g68no"]
 [ext_resource type="PackedScene" uid="uid://dbobt76hlib3p" path="res://road_demos/demo_resources/demo_ui_plus_minus.tscn" id="12_frqwa"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_frqwa"]
+
+[sub_resource type="Theme" id="Theme_dv1gl"]
+CheckBox/font_sizes/font_size = 20
+CheckBox/styles/normal = SubResource("StyleBoxEmpty_frqwa")
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_dv1gl"]
+content_margin_left = 5.0
+content_margin_right = 5.0
 
 [sub_resource type="Environment" id="Environment_v4pga"]
 background_mode = 1
@@ -99,7 +109,7 @@ anchors_preset = -1
 anchor_right = 0.5
 offset_left = 20.0
 offset_top = 20.0
-offset_right = 20.0
+offset_right = -479.0
 offset_bottom = 652.0
 
 [node name="DemoUiCommon" parent="UI/VBoxContainer" instance=ExtResource("10_farmj")]
@@ -127,56 +137,96 @@ custom_minimum_size = Vector2(0, 15)
 layout_mode = 2
 
 [node name="RoadLaneDebug" parent="UI/VBoxContainer" node_paths=PackedStringArray("actor") instance=ExtResource("11_g68no")]
+custom_minimum_size = Vector2(250, 160)
 layout_mode = 2
+size_flags_horizontal = 1
 actor = NodePath("../../../RoadManager/vehicles/Player")
 
 [node name="spacer3" type="Control" parent="UI/VBoxContainer"]
 custom_minimum_size = Vector2(0, 15)
 layout_mode = 2
 
-[node name="DemoUiPlusMinus_cars" parent="UI/VBoxContainer" instance=ExtResource("12_frqwa")]
+[node name="Panel" type="Panel" parent="UI/VBoxContainer"]
+custom_minimum_size = Vector2(0, 340)
+layout_mode = 2
+
+[node name="VBoxContainer" type="VBoxContainer" parent="UI/VBoxContainer/Panel"]
+layout_mode = 1
+anchors_preset = -1
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 15.0
+offset_top = 5.0
+offset_right = -5.0
+offset_bottom = -5.0
+grow_horizontal = 2
+grow_vertical = 2
+alignment = 1
+
+[node name="DemoUiPlusMinus_cars" parent="UI/VBoxContainer/Panel/VBoxContainer" instance=ExtResource("12_frqwa")]
 layout_mode = 2
 step = 10.0
 min_value = -1.0
 label_text = "Vehicle limit"
-node_path = NodePath("../../../RoadManager/vehicles")
+node_path = NodePath("../../../../../RoadManager/vehicles")
 value_name = "vehicles_max"
 negative_is_inf = true
 
-[node name="spacer4" type="Control" parent="UI/VBoxContainer"]
+[node name="spacer4" type="Control" parent="UI/VBoxContainer/Panel/VBoxContainer"]
 custom_minimum_size = Vector2(0, 15)
 layout_mode = 2
 
-[node name="DemoUiPlusMinus_spawn_max" parent="UI/VBoxContainer" instance=ExtResource("12_frqwa")]
+[node name="DemoUiPlusMinus_spawn_max" parent="UI/VBoxContainer/Panel/VBoxContainer" instance=ExtResource("12_frqwa")]
 layout_mode = 2
 step = 0.5
 min_value = 0.5
 max_value = 10.0
 label_text = "Spawn time limit"
-node_path = NodePath("../../..")
+node_path = NodePath("../../../../..")
 value_name = "max_spawn_time"
 
-[node name="spacer5" type="Control" parent="UI/VBoxContainer"]
+[node name="spacer5" type="Control" parent="UI/VBoxContainer/Panel/VBoxContainer"]
 custom_minimum_size = Vector2(0, 15)
 layout_mode = 2
 
-[node name="DemoUiPlusMinus_distance" parent="UI/VBoxContainer" instance=ExtResource("12_frqwa")]
+[node name="DemoUiPlusMinus_distance" parent="UI/VBoxContainer/Panel/VBoxContainer" instance=ExtResource("12_frqwa")]
 layout_mode = 2
 step = 50.0
 min_value = 50.0
 label_text = "Max RP distance"
-node_path = NodePath("../../..")
+node_path = NodePath("../../../../..")
 value_name = "max_rp_distance"
 
-[node name="spacer6" type="Control" parent="UI/VBoxContainer"]
+[node name="spacer6" type="Control" parent="UI/VBoxContainer/Panel/VBoxContainer"]
 custom_minimum_size = Vector2(0, 15)
 layout_mode = 2
 
-[node name="DemoUiPlusMinus_lanes" parent="UI/VBoxContainer" instance=ExtResource("12_frqwa")]
+[node name="DemoUiPlusMinus_lanes" parent="UI/VBoxContainer/Panel/VBoxContainer" instance=ExtResource("12_frqwa")]
 layout_mode = 2
 label_text = "Lane limit (new RP)"
-node_path = NodePath("../../..")
+node_path = NodePath("../../../../..")
 value_name = "max_lanes"
+
+[node name="spacer7" type="Control" parent="UI/VBoxContainer/Panel/VBoxContainer"]
+custom_minimum_size = Vector2(0, 15)
+layout_mode = 2
+
+[node name="HBoxContainer" type="HBoxContainer" parent="UI/VBoxContainer/Panel/VBoxContainer"]
+visible = false
+layout_mode = 2
+theme = SubResource("Theme_dv1gl")
+
+[node name="CheckButton" type="CheckButton" parent="UI/VBoxContainer/Panel/VBoxContainer/HBoxContainer"]
+layout_mode = 2
+theme_override_styles/normal = SubResource("StyleBoxEmpty_dv1gl")
+text = "Random lane count"
+flat = true
+
+[node name="CheckBox" type="CheckBox" parent="UI/VBoxContainer/Panel/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/h_separation = 10
+text = "Random lane count"
+flat = true
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 0.151382, 0.988475, 0, -0.988475, 0.151382, 0, 3.50568, 0)
