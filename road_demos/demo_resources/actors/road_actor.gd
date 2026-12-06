@@ -19,8 +19,9 @@ enum DriveState {
 
 # how big car difference triggers lane change
 var lane_change_tolerance = 3
+var rotate_to_distance := 0.05
 
-var velocity := Vector3.ZERO
+var velocity_on_lane := 0.0
 
 const transition_time_close := 0.05 # how close to end of a transition lane actor has to switch lane
 
@@ -38,10 +39,16 @@ func _ready() -> void:
 		set_process(false)
 		set_physics_process(false)
 
+## actions to do when actor is being stored for reuse later
+## set the actor state (e.g. speed) that is going to be used initially when it starts again
+func cleanup_for_reuse() -> void:
+	agent.unassign_lane()
+	velocity_on_lane = 0
+
 
 ## Generic function to calc speed
 func get_signed_speed() -> float:
-	return -velocity.z
+	return -velocity_on_lane
 
 
 func get_input() -> Vector3:
@@ -99,10 +106,8 @@ func _get_player_input() -> Vector3:
 
 
 func _physics_process(delta: float) -> void:
-	velocity.y = 0
 	var target_dir:Vector3 = get_input()
-	var target_velz = lerp(velocity.z, target_dir.z * target_speed, delta * acceleration)
-	velocity.z = target_velz
+	self.velocity_on_lane = lerp(self.velocity_on_lane , target_dir.z * target_speed, delta * acceleration)
 
 	agent.change_lane(int(target_dir.x))
 
@@ -126,7 +131,7 @@ func _physics_process(delta: float) -> void:
 	# Get another point a little further in front for orientation seeking,
 	# without actually moving the vehicle (ie don't update the assign lane
 	# if this margin puts us into the next lane in front)
-	var orientation:Vector3 = agent.test_move_along_lane(0.05)
+	var orientation:Vector3 = agent.test_move_along_lane(self.rotate_to_distance)
 
 	if ! global_transform.origin.is_equal_approx(orientation):
 		look_at(orientation, Vector3.UP)

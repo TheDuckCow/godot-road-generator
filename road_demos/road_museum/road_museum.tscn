@@ -729,7 +729,6 @@ curve = SubResource("Curve3D_v3hdo")
 metadata/_edit_lock_ = true
 
 [node name="barrier" parent="RoadManager/DecorationsDemo/RP_002/edge_R" instance=ExtResource("17_7n47g")]
-path_rotation_accurate = false
 
 [node name="edge_grass_R" type="CSGPolygon3D" parent="RoadManager/DecorationsDemo/RP_002/edge_R"]
 transform = Transform3D(1, 2.98023e-08, 0, 2.98023e-08, 1, 0, 0, 0, 1, 0, 0, 0)
@@ -752,7 +751,6 @@ curve = SubResource("Curve3D_hlnm3")
 metadata/_edit_lock_ = true
 
 [node name="barrier" parent="RoadManager/DecorationsDemo/RP_002/edge_F" instance=ExtResource("17_7n47g")]
-path_rotation_accurate = false
 
 [node name="edge_grass_F" type="CSGPolygon3D" parent="RoadManager/DecorationsDemo/RP_002/edge_F"]
 transform = Transform3D(1, 2.98023e-08, 0, 2.98023e-08, 1, 0, 0, 0, 1, 0, 0, 0)
@@ -789,7 +787,6 @@ curve = SubResource("Curve3D_i0f1k")
 metadata/_edit_lock_ = true
 
 [node name="barrier" parent="RoadManager/DecorationsDemo/RP_003/edge_R" instance=ExtResource("17_7n47g")]
-path_rotation_accurate = false
 
 [node name="edge_grass_R" type="CSGPolygon3D" parent="RoadManager/DecorationsDemo/RP_003/edge_R"]
 transform = Transform3D(1, 2.98023e-08, 0, 2.98023e-08, 1, 0, 0, 0, 1, 0, 0, 0)
@@ -812,7 +809,6 @@ curve = SubResource("Curve3D_6uvfy")
 metadata/_edit_lock_ = true
 
 [node name="barrier" parent="RoadManager/DecorationsDemo/RP_003/edge_F" instance=ExtResource("17_7n47g")]
-path_rotation_accurate = false
 
 [node name="edge_grass_F" type="CSGPolygon3D" parent="RoadManager/DecorationsDemo/RP_003/edge_F"]
 transform = Transform3D(1, 2.98023e-08, 0, 2.98023e-08, 1, 0, 0, 0, 1, 0, 0, 0)
