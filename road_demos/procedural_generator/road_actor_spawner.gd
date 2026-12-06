@@ -224,7 +224,7 @@ func _link_despawn_lane(lane: RoadLane, dir: String) -> bool:
 		if DEBUG_OUT:
 			prints(self, "Created new despawn lane", _despawn_lanes[idx])
 
-	if move_dir_forward && lane.lane_prior_ptr || !move_dir_forward && lane.lane_next_ptr:
+	if move_dir_forward && lane._lane_prior_ptr || !move_dir_forward && lane._lane_next_ptr:
 		if DEBUG_OUT:
 			prints(self, "Corresponding end of lane", lane, "is already linked and won't be linked to despawn lane", _despawn_lanes[idx])
 		return false
@@ -235,10 +235,7 @@ func _link_despawn_lane(lane: RoadLane, dir: String) -> bool:
 	var diff_vec = lane.curve.get_point_out(0) if move_dir_forward else lane.curve.get_point_in(lane.curve.get_point_count()-1)
 	_despawn_lanes[idx].curve.set_block_signals(false) # will update everything and instantiate geometry (see RoadLane._ready()) after next add_point
 	_despawn_lanes[idx].curve.add_point((lane.get_lane_start() if move_dir_forward else lane.get_lane_end()) - diff_vec.normalized() * 10) # just so it wouldn't be a point
-	if lane.lane_next_tag[0] == dir:
-		_despawn_lanes[idx].connect_next(lane)
-	else:
-		lane.connect_next(_despawn_lanes[idx])
+	_despawn_lanes[idx].connect_sequential(_despawn_lanes[idx].get_path_to(lane), RoadLane.MoveDir.FORWARD if lane.lane_next_tag[0] == dir else RoadLane.MoveDir.BACKWARD)
 	if DEBUG_OUT:
 		prints(self, "Linked lane", lane, "to despawn lane", _despawn_lanes[idx])
 	_despawn_lane_links.append(lane)
@@ -285,8 +282,8 @@ func _detach() -> void:
 	for idx in len(_despawn_lane_links):
 		var lane := _despawn_lane_links[idx]
 		assert(is_instance_valid(lane))
-		_despawn_lanes[idx].disconnect_next()
-		_despawn_lanes[idx].disconnect_prior()
+		for dir in RoadLane.MoveDir.values():
+			_despawn_lanes[idx].disconnect_sequential(dir)
 		if DEBUG_OUT:
 			prints(self, "Unlinked despawn lane", _despawn_lanes[idx], "from lane", lane)
 	_despawn_lane_links = []
