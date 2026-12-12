@@ -50,6 +50,10 @@ func cleanup_for_reuse() -> void:
 func get_signed_speed() -> float:
 	return -velocity_on_lane
 
+func _get_move_dir() -> RoadLane.MoveDir:
+	assert(get_signed_speed())
+	return RoadLane.MoveDir.BACKWARD if get_signed_speed() < 0 else RoadLane.MoveDir.FORWARD
+
 
 func get_input() -> Vector3:
 	match drive_state:
@@ -67,18 +71,20 @@ func _get_auto_input() -> Vector3:
 
 	var lane_move:int = 0
 	var speed = get_signed_speed()
-	if agent.current_lane.transition && agent.close_to_lane_end(abs(speed * transition_time_close), sign(speed)):
+	if speed && agent.current_lane.transition && agent.close_to_lane_end(abs(speed * transition_time_close), _get_move_dir()):
 		# transition line ended, try to automatically switch to the lane that has lane ahead linked
-		lane_move = agent.find_continued_lane(agent.LaneChangeDir.LEFT, sign(speed))
-	else:
-		var cur_cars:int = agent.cars_in_lane(RoadLaneAgent.LaneChangeDir.CURRENT)
+		lane_move = agent.find_continued_lane(RoadLane.SideDir.LEFT, _get_move_dir())
+	elif is_instance_valid(agent.current_lane):
+		var cur_cars:int = len(agent.current_lane.get_vehicles())
 		if (cur_cars > 1):
-			var cur_cars_l:int = agent.cars_in_lane(agent.LaneChangeDir.LEFT)
-			var cur_cars_r:int = agent.cars_in_lane(agent.LaneChangeDir.RIGHT)
-			if (cur_cars_l >= 0) && (cur_cars - cur_cars_l > lane_change_tolerance):
-				lane_move -= 1
-			elif (cur_cars_r >= 0) && (cur_cars - cur_cars_r > lane_change_tolerance):
-				lane_move += 1
+			for dir in RoadLane.SideDir.values():
+				var other := agent.current_lane.get_side_lane(dir)
+				if ! other:
+					continue
+				var other_cars = len(other.get_vehicles())
+				if (cur_cars - other_cars > lane_change_tolerance):
+					lane_move += 1 if dir == RoadLane.SideDir.RIGHT else -1
+					break
 	return Vector3(lane_move, 0, -1) # neg z is "forward"
 
 
@@ -94,9 +100,9 @@ func _get_player_input() -> Vector3:
 		dir -= 1
 
 	var speed = get_signed_speed()
-	if agent.current_lane.transition && agent.close_to_lane_end(abs(speed* transition_time_close), sign(speed)):
+	if speed && agent.current_lane.transition && agent.close_to_lane_end(abs(speed* transition_time_close), _get_move_dir()):
 		# transition line ends soon, try to automatically switch to the lane that has lane ahead linked
-		lane_move = agent.find_continued_lane(agent.LaneChangeDir.LEFT, sign(speed))
+		lane_move = agent.find_continued_lane(RoadLane.SideDir.LEFT, _get_move_dir())
 	else:
 		if Input.is_action_just_pressed("ui_left"):
 			lane_move -= 1

@@ -67,14 +67,6 @@ func xz_target_distance_to(_target: Node3D) -> float:
 
 ## Parent function responsible for processing this road.
 func update_road() -> void:
-
-	# Make sure the edges of the Road are all open.
-	container.update_edges()
-	# TODO: This is overkill as it refreshes all points, in the future we should
-	# have the container connection tool handle the responsibility of updating
-	# prior/next lane assignments of edge roadPoints so it happens automatically
-	container.update_lane_seg_connections()
-
 	if not container.edge_rp_locals:
 		print("No edges to add")
 		return

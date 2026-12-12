@@ -6,8 +6,7 @@ var road_util: RoadUtils
 
 func before_each():
 	gut.p("ran setup", 2)
-	road_util = RoadUtils.new()
-	road_util.gut = gut
+	road_util = RoadUtils.new(self)
 
 
 func test_create_road_manager():

@@ -1,5 +1,8 @@
-extends "res://addons/gut/test.gd"
+extends RefCounted
+var test: GutTest = null
 
+func _init(test: GutTest) -> void:
+	self.test = test
 
 func _set_owner(node: Node, new_owner: Node) -> void:
 	if node != new_owner:
@@ -29,19 +32,19 @@ func save_testscene_to_file(parent: Node, filename: String = "") -> Error:
 func create_rp_line(container:RoadContainer, count:int, connect:bool, set_position:bool) -> Array[RoadPoint]:
 	var rps: Array[RoadPoint] = []
 	if count < 1:
-		fail_test("Cannot create RP line, fewer than 1 RPs")
+		test.fail_test("Cannot create RP line, fewer than 1 RPs")
 		return rps
 	container.setup_road_container()
-	assert_eq(container.get_child_count(), 0, "No initial point children")
+	test.assert_eq(container.get_child_count(), 0, "No initial point children")
 	for idx in range(count):
-		var rp:RoadPoint = autoqfree(RoadPoint.new())
+		var rp:RoadPoint = test.autoqfree(RoadPoint.new())
 		rp.name = "RP%s" % [str(idx+1).pad_zeros(3)]
 		container.add_child(rp)
 		rps.append(rp)
 		if set_position:
 			rp.global_position = Vector3(0, 0, 10) * idx
 
-	assert_eq(container.get_child_count(), count, "All RPs added")
+	test.assert_eq(container.get_child_count(), count, "All RPs added")
 	if not connect:
 		return rps
 
@@ -70,8 +73,8 @@ func create_two_containers(container_a:RoadContainer, container_b:RoadContainer)
 	create_oneseg_container(container_a)
 	create_oneseg_container(container_b)
 
-	assert_eq(len(container_a.edge_containers), 2, "Cont A should have 2 empty edge container slots")
-	assert_eq(len(container_b.edge_containers), 2, "Cont B should have 2 empty edge container slots")
+	test.assert_eq(len(container_a.edge_containers), 2, "Cont A should have 2 empty edge container slots")
+	test.assert_eq(len(container_b.edge_containers), 2, "Cont B should have 2 empty edge container slots")
 	#container_a.update_edges() # should be auto-called
 	#container_b.update_edges() # should be auto-called
 
@@ -79,11 +82,11 @@ func create_two_containers(container_a:RoadContainer, container_b:RoadContainer)
 func create_intersection_two_branch(container:RoadContainer) -> void:
 	container.setup_road_container()
 
-	assert_eq(container.get_child_count(), 0, "No initial point children")
+	test.assert_eq(container.get_child_count(), 0, "No initial point children")
 
-	var i1 = autoqfree(RoadIntersection.new())
-	var p1 = autoqfree(RoadPoint.new())
-	var p2 = autoqfree(RoadPoint.new())
+	var i1 = test.autoqfree(RoadIntersection.new())
+	var p1 = test.autoqfree(RoadPoint.new())
+	var p2 = test.autoqfree(RoadPoint.new())
 	p1.name = "p1"
 	p2.name = "p2"
 
@@ -93,7 +96,7 @@ func create_intersection_two_branch(container:RoadContainer) -> void:
 	p1.position.z -= 10
 
 	p2.position.z += 10
-	assert_eq(container.get_child_count(), 3, "All graph nodes added")
+	test.assert_eq(container.get_child_count(), 3, "All graph nodes added")
 
 	var edges: Array[RoadPoint] = [p1, p2]
 	i1.edge_points = edges
@@ -110,13 +113,13 @@ func create_intersection_two_branch(container:RoadContainer) -> void:
 func create_intersection_four_branch(container: RoadContainer) -> void:
 	container.setup_road_container()
 
-	assert_eq(container.get_child_count(), 0, "No initial point children")
+	test.assert_eq(container.get_child_count(), 0, "No initial point children")
 
-	var i1 = autoqfree(RoadIntersection.new())
-	var pn = autoqfree(RoadPoint.new())
-	var ps = autoqfree(RoadPoint.new())
-	var pe = autoqfree(RoadPoint.new())
-	var pw = autoqfree(RoadPoint.new())
+	var i1 = test.autoqfree(RoadIntersection.new())
+	var pn = test.autoqfree(RoadPoint.new())
+	var ps = test.autoqfree(RoadPoint.new())
+	var pe = test.autoqfree(RoadPoint.new())
+	var pw = test.autoqfree(RoadPoint.new())
 	pn.name = "pn"
 	ps.name = "ps"
 	pe.name = "pe"
@@ -155,12 +158,12 @@ func create_intersection_four_branch(container: RoadContainer) -> void:
 func create_intersection_three_branch(container:RoadContainer, dist: float = 10.0) -> void:
 	container.setup_road_container()
 
-	assert_eq(container.get_child_count(), 0, "No initial point children")
+	test.assert_eq(container.get_child_count(), 0, "No initial point children")
 
-	var i1 = autoqfree(RoadIntersection.new())
-	var pw = autoqfree(RoadPoint.new())
-	var pe = autoqfree(RoadPoint.new())
-	var ps = autoqfree(RoadPoint.new())
+	var i1 = test.autoqfree(RoadIntersection.new())
+	var pw = test.autoqfree(RoadPoint.new())
+	var pe = test.autoqfree(RoadPoint.new())
+	var ps = test.autoqfree(RoadPoint.new())
 	pw.name = "pw"
 	pe.name = "pe"
 	ps.name = "ps"
@@ -195,12 +198,12 @@ func create_intersection_three_branch(container:RoadContainer, dist: float = 10.
 func create_intersection_facing_split(container:RoadContainer) -> void:
 	container.setup_road_container()
 
-	assert_eq(container.get_child_count(), 0, "No initial point children")
+	test.assert_eq(container.get_child_count(), 0, "No initial point children")
 
-	var i1 = autoqfree(RoadIntersection.new())
-	var ps = autoqfree(RoadPoint.new())
-	var pg = autoqfree(RoadPoint.new())
-	var pb = autoqfree(RoadPoint.new())
+	var i1 = test.autoqfree(RoadIntersection.new())
+	var ps = test.autoqfree(RoadPoint.new())
+	var pg = test.autoqfree(RoadPoint.new())
+	var pb = test.autoqfree(RoadPoint.new())
 	ps.name = "ps"
 	pg.name = "pg"
 	pb.name = "pb"
