@@ -27,7 +27,8 @@ func _physics_process(_delta: float) -> void:
 	if not is_instance_valid(clane):
 		return
 
-	lbl_left.text = "Left" if clane.lane_left else "-"
-	lbl_right.text = "Right" if clane.lane_right else "-"
-	lbl_next.text = "Next" if clane.lane_next else "-"
-	lbl_prior.text = "Prior" if clane.lane_prior else "-"
+	if clane:
+		lbl_left.text = "Left" if clane.lane_left_ptr else "-"
+		lbl_right.text = "Right" if clane.lane_right_ptr else "-"
+		lbl_next.text = "Next" + str(clane.lanes_next_ptr.size()) if not clane.lanes_next_ptr.is_empty() else "-"
+		lbl_prior.text = "Prior" + str(clane.lanes_prior_ptr.size()) if not clane.lanes_prior_ptr.is_empty() else "-"

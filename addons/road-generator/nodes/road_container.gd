@@ -1036,7 +1036,7 @@ func snap_and_update(rp_a: Node, rp_b: Node) -> void:
 	# tgt_pt.emit_transform() causes crashing, but is *definitely* in need of refreshing.
 
 
-## Update the lane_next and lane_prior connections based on tags assigned.
+## Update the sequential connections based on tags assigned.
 ##
 ## Process over each end of "connecting" Lanes, therefore best to iterate
 ## over RoadPoints.

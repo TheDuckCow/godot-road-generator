@@ -368,7 +368,7 @@ func generate_lane_segments(_debug: bool = false) -> bool:
 	# Tracker used during the loop, to sum offset to apply.
 	var lanes_added := 0
 
-	# Assist var to assign lane_right and lane_left, used by AI for lane changes
+	# Assist var to assign lane_right_ptr and lane_left_ptr, used by AI for lane changes
 	var last_ln :RoadLane = null
 	var last_ln_reverse: bool
 
@@ -449,6 +449,7 @@ func generate_lane_segments(_debug: bool = false) -> bool:
 		# Set direction
 		# TODO: When directionality is made consistent, we should no longer
 		# need to invert the direction assignment here.
+		assert( ln_dir in [RoadPoint.LaneDir.FORWARD, RoadPoint.LaneDir.REVERSE]) #other not supported
 		var new_ln_reverse = true if ln_dir != RoadPoint.LaneDir.REVERSE else false
 
 		if ln_type == RoadPoint.LaneType.TRANSITION_ADD || ln_type == RoadPoint.LaneType.TRANSITION_REM:
@@ -472,7 +473,7 @@ func generate_lane_segments(_debug: bool = false) -> bool:
 			# If the last lane and this one are facing the same way, then they
 			# should be adjacent for lane changing. Which lane (left/right) is
 			# just determiend by which way we are facing.
-			last_ln.connect_side(new_ln, RoadLane.SideDir.RIGHT if ln_dir == RoadPoint.LaneDir.FORWARD else RoadLane.SideDir.LEFT)
+			last_ln.connect_side_lane(new_ln, RoadLane.SideDir.RIGHT if new_ln_reverse else RoadLane.SideDir.LEFT)
 
 		# Assign that it was a success.
 		lanes_added += 1
@@ -673,9 +674,9 @@ func clear_lane_segments(ignore_list: Array = []) -> void:
 		if lane in ignore_list or is_instance_valid(lane.owner):
 			continue
 		for dir in RoadLane.MoveDir.values():
-			lane.disconnect_sequential(dir)
+			lane.disconnect_all_sequential_lanes(dir)
 		for dir in RoadLane.SideDir.values():
-			lane.disconnect_side(dir)
+			lane.disconnect_side_lane(dir)
 		lane.queue_free()
 
 

@@ -1068,6 +1068,7 @@ func disconnect_roadpoint(this_direction: int, target_direction: int) -> bool:
 	disconnect_from._is_internal_updating = false
 
 	self.container.remove_segment(seg)
+	#should we remove 2?
 
 	self.validate_junctions()
 	disconnect_from.validate_junctions()
@@ -1416,7 +1417,7 @@ func connect_segment_lanes() -> void:
 				# TODO: When directionality is made consistent, we should no longer
 				# need to invert the direction assignment here.
 				assert (prior_ln.lane_next_tag[0] == "F" || prior_ln.lane_next_tag[0] == "R")
-				next_ln.connect_sequential(prior_ln, RoadLane.MoveDir.FORWARD if prior_ln.lane_next_tag[0] == "F" else RoadLane.MoveDir.BACKWARD)
+				next_ln.connect_sequential_lane(prior_ln, RoadLane.MoveDir.FORWARD if prior_ln.lane_next_tag[0] == "F" else RoadLane.MoveDir.BACKWARD)
 	# ------------------------------------------------------------------------------
 #endregion
 # ------------------------------------------------------------------------------

@@ -54,10 +54,10 @@ func test_lane_connect_getters():
 	assert_null(l.get_sequential_lane(BWD))
 	assert_null(l.lane_left_ptr)
 	assert_null(l.lane_right_ptr)
-	assert_null(l.lane_next_ptr)
-	assert_null(l.lane_prior_ptr)
-	assert_eq(l.lane_left,  NodePath(""))
-	assert_eq(l.lane_right, NodePath(""))
+	assert_eq(l.lanes_next_ptr.is_empty(), true)
+	assert_eq(l.lanes_prior_ptr.is_empty(), true)
+	assert_eq(l.lane_left_path,  NodePath(""))
+	assert_eq(l.lane_right_path, NodePath(""))
 	assert_eq(l.lane_next,  NodePath(""))
 	assert_eq(l.lane_prior, NodePath(""))
 	l._side_lanes = [lanes[1], lanes[2]]
@@ -68,12 +68,12 @@ func test_lane_connect_getters():
 	assert_eq(l.get_sequential_lane(BWD), lanes[4])
 	assert_eq(l.lane_left_ptr,  lanes[1])
 	assert_eq(l.lane_right_ptr, lanes[2])
-	assert_eq(l.lane_next_ptr,  lanes[3])
-	assert_eq(l.lane_prior_ptr, lanes[4])
-	assert_eq(l.lane_left,  NodePath("../LANE1"))
-	assert_eq(l.lane_right, NodePath("../LANE2"))
-	assert_eq(l.lane_next,  NodePath("../LANE3"))
-	assert_eq(l.lane_prior, NodePath("../LANE4"))
+	assert_eq(l.lanes_next_ptr._lanes,  [lanes[3]])
+	assert_eq(l.lanes_prior_ptr._lanes, [lanes[4]])
+	assert_eq(l.lane_left_ptr,  NodePath("../LANE1"))
+	assert_eq(l.lane_right_ptr, NodePath("../LANE2"))
+	assert_eq(l.lane_next_ptr,  NodePath("../LANE3"))
+	assert_eq(l.lane_prior_ptr, NodePath("../LANE4"))
 	for i in range(1, 5):
 		lanes[i].free()
 	assert_null(l.get_side_lane(LFT))
@@ -84,44 +84,44 @@ func test_lane_connect_getters():
 	assert_null(l.lane_right_ptr)
 	assert_null(l.lane_next_ptr)
 	assert_null(l.lane_prior_ptr)
-	assert_eq(l.lane_left,  NodePath(""))
-	assert_eq(l.lane_right, NodePath(""))
-	assert_eq(l.lane_next,  NodePath(""))
-	assert_eq(l.lane_prior, NodePath(""))
+	assert_eq(l.lane_left_ptr,  NodePath(""))
+	assert_eq(l.lane_right_ptr, NodePath(""))
+	assert_eq(l.lane_next_ptr,  NodePath(""))
+	assert_eq(l.lane_prior_ptr, NodePath(""))
 
 
 func test_lane_connect_disconnect():
 	var lanes := _create_lanes(2)
 	var a := lanes[0]
 	var b := lanes[1]
-	a.connect_side(b, LFT)
+	a.connect_side_lane(b, LFT)
 	_check_connections(a,    b, null, null, null)
 	_check_connections(b, null,    a, null, null)
-	a.connect_side(b, LFT)
+	a.connect_side_lane(b, LFT)
 	_check_connections(a,    b, null, null, null)
 	_check_connections(b, null,    a, null, null)
-	a.disconnect_side(LFT)
+	a.disconnect_side_lane(LFT)
 	_check_connections(a, null, null, null, null)
 	_check_connections(b, null, null, null, null)
-	a.disconnect_side(LFT)
+	a.disconnect_side_lane(LFT)
 	_check_connections(a, null, null, null, null)
 	_check_connections(b, null, null, null, null)
-	a.connect_side(b, RHT)
+	a.connect_side_lane(b, RHT)
 	_check_connections(a, null,    b, null, null)
 	_check_connections(b,    a, null, null, null)
-	a.connect_side(b, RHT)
+	a.connect_side_lane(b, RHT)
 	_check_connections(a, null,    b, null, null)
 	_check_connections(b,    a, null, null, null)
-	a.disconnect_side(RHT)
+	a.disconnect_side_lane(RHT)
 	_check_connections(a, null, null, null, null)
 	_check_connections(b, null, null, null, null)
-	a.disconnect_side(RHT)
+	a.disconnect_side_lane(RHT)
 	_check_connections(a, null, null, null, null)
 	_check_connections(b, null, null, null, null)
-	a.connect_sequential(b, FWD)
+	a.connect_sequential_lane(b, FWD)
 	_check_connections(a, null, null,    b, null)
 	_check_connections(b, null, null, null,    a)
-	a.connect_sequential(b, FWD)
+	a.connect_sequential_lane(b, FWD)
 	_check_connections(a, null, null,    b, null)
 	_check_connections(b, null, null, null,    a)
 	a.disconnect_sequential(FWD)
@@ -130,10 +130,10 @@ func test_lane_connect_disconnect():
 	a.disconnect_sequential(FWD)
 	_check_connections(a, null, null, null, null)
 	_check_connections(b, null, null, null, null)
-	a.connect_sequential(b, BWD)
+	a.connect_sequential_lane(b, BWD)
 	_check_connections(a, null, null, null,    b)
 	_check_connections(b, null, null,    a, null)
-	a.connect_sequential(b, BWD)
+	a.connect_sequential_lane(b, BWD)
 	_check_connections(a, null, null, null,    b)
 	_check_connections(b, null, null,    a, null)
 	a.disconnect_sequential(BWD)
@@ -150,28 +150,28 @@ func test_lane_connect_disconnect_setters_path():
 	var b := lanes[1]
 	var ab_path := a.get_path_to(b)
 	var ba_path := b.get_path_to(a)
-	a.lane_left = ab_path
+	a.lane_left_path = ab_path
 	_check_connections(a,    b, null, null, null)
 	_check_connections(b, null,    a, null, null)
-	a.lane_left = ""
+	a.lane_left_path = ""
 	_check_connections(a, null, null, null, null)
 	_check_connections(b, null, null, null, null)
-	a.lane_right = ab_path
+	a.lane_left_path = ab_path
 	_check_connections(a, null,    b, null, null)
 	_check_connections(b,    a, null, null, null)
-	a.lane_right = ""
+	a.lane_left_path = ""
 	_check_connections(a, null, null, null, null)
 	_check_connections(b, null, null, null, null)
-	a.lane_next = ab_path
+	a.lane_left_path = ab_path
 	_check_connections(a, null, null,    b, null)
 	_check_connections(b, null, null, null,    a)
-	a.lane_next = ""
+	a.lane_left_path = ""
 	_check_connections(a, null, null, null, null)
 	_check_connections(b, null, null, null, null)
-	a.lane_prior = ab_path
+	a.lane_left_path = ab_path
 	_check_connections(a, null, null, null,    b)
 	_check_connections(b, null, null,    a, null)
-	a.lane_prior = ""
+	a.lane_left_path = ""
 	_check_connections(a, null, null, null, null)
 	_check_connections(b, null, null, null, null)
 

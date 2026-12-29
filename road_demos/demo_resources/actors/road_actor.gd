@@ -71,10 +71,7 @@ func _get_auto_input() -> Vector3:
 
 	var lane_move:int = 0
 	var speed = get_signed_speed()
-	if speed && agent.current_lane.transition && agent.close_to_lane_end(abs(speed * transition_time_close), _get_move_dir()):
-		# transition line ended, try to automatically switch to the lane that has lane ahead linked
-		lane_move = agent.find_continued_lane(RoadLane.SideDir.LEFT, _get_move_dir())
-	elif is_instance_valid(agent.current_lane):
+	if is_instance_valid(agent.current_lane):
 		var cur_cars:int = len(agent.current_lane.get_vehicles())
 		if (cur_cars > 1):
 			for dir in RoadLane.SideDir.values():
@@ -100,14 +97,10 @@ func _get_player_input() -> Vector3:
 		dir -= 1
 
 	var speed = get_signed_speed()
-	if speed && agent.current_lane.transition && agent.close_to_lane_end(abs(speed* transition_time_close), _get_move_dir()):
-		# transition line ends soon, try to automatically switch to the lane that has lane ahead linked
-		lane_move = agent.find_continued_lane(RoadLane.SideDir.LEFT, _get_move_dir())
-	else:
-		if Input.is_action_just_pressed("ui_left"):
-			lane_move -= 1
-		if Input.is_action_just_pressed("ui_right"):
-			lane_move += 1
+	if Input.is_action_just_pressed("ui_left"):
+		lane_move -= 1
+	if Input.is_action_just_pressed("ui_right"):
+		lane_move += 1
 	return Vector3(lane_move, 0, -dir) # neg z is "forward"
 
 
