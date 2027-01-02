@@ -10,6 +10,19 @@ extends Path3D
 ## @tutorial(Using RoadLanes with custom meshes): https://github.com/TheDuckCow/godot-road-generator/wiki/User-guide:-Custom-road-meshes
 ## @tutorial(Procedural demo with agents): https://github.com/TheDuckCow/godot-road-generator/tree/main/demo/procedural_generator
 
+## multi-lane connections for cases like intersections or lane merging/diverging
+class SequentialRoadLanes:
+	extends RefCounted
+	## this array should not be manually updated
+	## use RoadLane.connect_sequential_lane and RoadLane.disconnect_sequential_lane
+	var _lanes :Array[RoadLane]
+	func size() -> int:
+		return _lanes.size()
+	func is_empty() -> bool:
+		return _lanes.is_empty()
+	func get_lane(idx :int) -> RoadLane:
+		return _lanes[idx]
+
 # ------------------------------------------------------------------------------
 #region Signals/Enums/Const
 # ------------------------------------------------------------------------------
@@ -21,6 +34,31 @@ const COLOR_PRIMARY := Color(0.6, 0.3, 0.0)
 const COLOR_START := Color(0.1, 0.9, 0.0)
 const COLOR_END := Color(0.8, 0.1, 0.1) #Color(0.4, 0.7, 0,7)
 
+enum MoveDir
+{
+	FORWARD,
+	BACKWARD,
+}
+const MOVE_DIR_META :Array[String] = [
+	"lane_next_path",
+	"lane_prior_path"
+]
+static func reverse_move_dir(dir: MoveDir) -> MoveDir:
+	return 1 - dir
+
+enum SideDir
+{
+	LEFT,
+	RIGHT,
+}
+const SIDE_DIR_META :Array[String] = [
+	"lane_left_path",
+	"lane_right_path"
+]
+static func other_side(side: SideDir) -> SideDir:
+	return 1 - side
+
+const DEBUG_OUT := false
 
 # ------------------------------------------------------------------------------
 #endregion
@@ -31,23 +69,47 @@ const COLOR_END := Color(0.8, 0.1, 0.1) #Color(0.4, 0.7, 0,7)
 # -------------------------------------
 @export_group("Connections")
 # -------------------------------------
+## path accesses lane_left_path/lane_right_path/lanes_next_path/lanes_prior_path should be used
+## for serialization and editing, expect them to be slow
 
-
+## _side_lanes is an array of always 2 elements - [left, right]
+## and they should be accessed using SideDir enum
+var _side_lanes : Array[RoadLane] = [null, null]
 ## Reference to the next left-side [RoadLane] if any, for allowed lane transitions.
-@export var lane_left:NodePath
+var lane_left_ptr: RoadLane:
+	get: return _side_lanes[SideDir.LEFT]
+	set(val): push_error("lane_left_ptr is read only")
+@export var lane_left_path: NodePath:
+	get: return get_path_to(_side_lanes[SideDir.LEFT]) if _side_lanes[SideDir.LEFT] and is_instance_valid(_side_lanes[SideDir.LEFT]) else ""
+	set(lane_path): self.connect_side_lane_path(lane_path, SideDir.LEFT)
 ## Reference to the next right-side [RoadLane] if any, for allowed lane transitions.
-@export var lane_right:NodePath
+var lane_right_ptr: RoadLane:
+	get: return _side_lanes[SideDir.RIGHT]
+	set(val): push_error("lane_right_ptr is read only")
+@export var lane_right_path: NodePath:
+	get: return get_path_to(_side_lanes[SideDir.RIGHT]) if _side_lanes[SideDir.RIGHT] and is_instance_valid(_side_lanes[SideDir.RIGHT]) else ""
+	set(lane_path): self.connect_side_lane_path(lane_path, SideDir.RIGHT)
+
+## _sequential_lanes is an array of always 2 SequentialRoadLanes elements - [next, prior]
+## each of them may contain multiple connected lanes hidden in SequentialRoadLanes
+## and they should be accessed using MoveDir enum
+var _sequential_lanes: Array[SequentialRoadLanes] = [SequentialRoadLanes.new(), SequentialRoadLanes.new()]
 ## The next forward [RoadLane] for agents to follow along.
-@export var lane_next:NodePath
+var lanes_next_ptr: SequentialRoadLanes:
+	get: return _sequential_lanes[MoveDir.FORWARD]
+	set(val): push_error("lanes_next_ptr is read only")
+@export var lanes_next_path: Array[NodePath]:
+	get: return self.get_sequential_lanes_path(self._sequential_lanes[MoveDir.FORWARD])
+	set(lane_paths): self.connect_sequential_lanes_path(lane_paths, MoveDir.FORWARD)
 ## The prior [RoadLane] for agents to follow (if going backwards).
-@export var lane_prior:NodePath
-var lane_next_ptr: RoadLane:
-	get: return self.get_node_or_null(self.lane_next)
-var lane_prior_ptr: RoadLane:
-	get: return self.get_node_or_null(self.lane_prior)
+var lanes_prior_ptr: SequentialRoadLanes:
+	get: return _sequential_lanes[MoveDir.BACKWARD]
+	set(val): push_error("lanes_prior_ptr is read only")
+@export var lanes_prior_path: Array[NodePath]:
+	get: return self.get_sequential_lanes_path(self._sequential_lanes[MoveDir.BACKWARD])
+	set(lane_paths): self.connect_sequential_lanes_path(lane_paths, MoveDir.BACKWARD)
 
-
-## Tags are used help populate the lane_next and lane_prior NodePaths above.[br][br]
+## Tags are used help populate the _sequential_lanes above.[br][br]
 ##
 ## Given two segments (seg_A followed by seg_B), a lane_A of seg_A will be auto
 ## matched to lane_B of seg_B if lane_A's lane_next_tag is the same as lane_B's
@@ -125,20 +187,57 @@ func _init():
 		curve = Curve3D.new()
 
 
+func _pop_lane_path_from_meta(path_meta :String) -> RoadLane:
+	var other_path :NodePath = get_meta(path_meta, NodePath(""))
+	var other :RoadLane = self.get_node_or_null(other_path)
+	if other_path:
+		remove_meta(path_meta)
+		if other == null:
+			push_warning("road lane is not found for ", path_meta, "=", other_path, ". connection will not be changed")
+	return other
+
+
+func _set_side_lane_path_from_meta(dir :SideDir) -> void:
+	var other = _pop_lane_path_from_meta(SIDE_DIR_META[dir])
+	var lane_set =_side_lanes[dir]
+	if lane_set && lane_set != other:
+		push_warning(SideDir.find_key(dir), " connection is already set to ", lane_set,
+					" while waiting for connection to ", other, ". connection will be changed")
+	self.connect_side_lane(other, dir)
+
+
+func _set_sequential_lane_path_from_meta(dir :MoveDir) -> void:
+	var idx := 0
+	while(true):
+		var other := _pop_lane_path_from_meta(MOVE_DIR_META[dir] + str(idx))
+		if !other:
+			break
+		self.connect_sequential_lane(other, dir)
+		idx += 1
+
+
 func _ready():
 	set_notify_transform(true)
 	set_notify_local_transform(true)
 	connect("curve_changed", Callable(self, "curve_changed"))
 	rebuild_geom()
-	#_instantiate_geom()
 
+	# deserializing lane connections
+	for dir in SideDir.values():
+		_set_side_lane_path_from_meta(dir)
+	for dir in MoveDir.values():
+		_set_sequential_lane_path_from_meta(dir)
 
-func _exit_tree() -> void:
-	if auto_free_vehicles:
-		for _vehicle in _vehicles_in_lane:
-			if is_instance_valid(_vehicle):
-				_vehicle.call_deferred("queue_free")
-
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		for dir in MoveDir.values():
+			self.disconnect_all_sequential_lanes(dir)
+		for dir in SideDir.values():
+			self.disconnect_side_lane(dir)
+		if auto_free_vehicles:
+			for _vehicle in _vehicles_in_lane:
+				if is_instance_valid(_vehicle):
+					_vehicle.call_deferred("queue_free")
 
 # ------------------------------------------------------------------------------
 #endregion
@@ -172,35 +271,133 @@ func get_lane_end() -> Vector3:
 	return to_global(curve.get_point_position(curve.get_point_count()-1))
 
 
-func connect_next(next: RoadLane) -> void:
-	if self.lane_next_ptr == next:
-		return
-	assert(self.lane_next_ptr == null)
-	assert(next.lane_prior_ptr == null)
-	self.lane_next = self.get_path_to(next)
-	next.lane_prior = next.get_path_to(self)
+func get_sequential_lanes(dir : MoveDir) -> SequentialRoadLanes:
+	return self._sequential_lanes[dir]
 
 
-## Disconnect this lane from the one in front of it
-func disconnect_next() -> void:
-	if self.lane_next_ptr == null:
+## function for connecting side lanes by path
+## used for serialization
+func connect_sequential_lanes_path(other_lane_paths :Array[NodePath], dir :MoveDir) -> void:
+	if not is_inside_tree():
+		for idx in other_lane_paths.size():
+			# actual linking will happen in _ready
+			self.set_meta(MOVE_DIR_META[dir] + str(idx), other_lane_paths[idx])
 		return
-	if self.lane_next_ptr.lane_prior_ptr != self:
-		push_warning("RoadLane ", self, " forward connected to ", self.lane_next_ptr, " but it isn't connected back")
+	for path in other_lane_paths:
+		var other :RoadLane = self.get_node_or_null(path)
+		connect_sequential_lane(other, dir)
+
+
+## function for cleanly connecting sequential lanes.
+## lane is appended to the list, does nothing on null
+func connect_sequential_lane(other :RoadLane, dir :MoveDir) -> void:
+	if not other:
+		return
+	var dir_back := reverse_move_dir(dir)
+	var link_back_exists = self in other._sequential_lanes[dir_back]._lanes
+	if other in _sequential_lanes[dir]._lanes:
+		if not link_back_exists:
+			push_warning(self, " was ", MoveDir.find_key(dir), " connected to ", other, " but it wasn't connected back. connecting back")
+			other._sequential_lanes[dir_back]._lanes.push_back(self)
+		return
+	if DEBUG_OUT:
+		print_debug(self, " connecting to ", other, " in direction ", MoveDir.find_key(dir))
+	self._sequential_lanes[dir]._lanes.push_back(other)
+	if link_back_exists:
+		push_warning(other, " was ", MoveDir.find_key(dir_back), " connected to ", self, " but it wasn't connected back. connecting back")
 	else:
-		self.lane_next_ptr.lane_prior = NodePath("")
-	self.lane_next = NodePath("")
+		other._sequential_lanes[dir_back]._lanes.push_back(self)
 
 
-## Disconnect this lane from the one in the back of it
-func disconnect_prior() -> void:
-	if self.lane_prior_ptr == null:
-		return
-	if self.lane_prior_ptr.lane_next_ptr != self:
-		push_warning("RoadLane ", self, " backward connected to ", self.lane_prior_ptr, " but it isn't connected back")
+func get_sequential_lanes_path(lanes :SequentialRoadLanes) -> Array[NodePath]:
+	var paths : Array[NodePath] = []
+	for lane in lanes._lanes:
+		if is_instance_valid(lane):
+			paths.push_back(self.get_path_to(lane))
+	return paths
+
+
+func _disconnect_sequential_lane(other :RoadLane, dir :MoveDir) -> void:
+	var other_lanes_back := self._sequential_lanes[dir]._lanes
+	var back_idx = other_lanes_back.find(other)
+	if back_idx < 0:
+		push_warning(self, " was ", MoveDir.find_key(dir), " connected to ", other, " but it wasn't connected back" )
 	else:
-		self.lane_prior_ptr.lane_next = NodePath("")
-	self.lane_prior = NodePath("")
+		other_lanes_back.remove_at(back_idx)
+
+
+## function for cleanly disconnecting all sequential lanes in directions [dir]
+func disconnect_all_sequential_lanes(dir :MoveDir) -> void:
+	for other in _sequential_lanes[dir]._lanes:
+		if DEBUG_OUT:
+			print_debug(self, " disconnecting from ", MoveDir.find_key(dir), " linked ", other)
+		if is_instance_valid(other):
+			other._disconnect_sequential_lane(self, RoadLane.reverse_move_dir(dir))
+	self._sequential_lanes[dir]._lanes.clear()
+
+
+func disconnect_sequential_lane(other :RoadLane, dir :MoveDir) -> void:
+	var idx = _sequential_lanes[dir]._lanes.find(other)
+	if idx < 0:
+		push_warning(self, " is ", MoveDir.find_key(dir), " not connected to ", other, " but attempt to disconnect them is made" )
+	else:
+		if DEBUG_OUT:
+			print_debug(self, " disconnecting from ", MoveDir.find_key(dir), " linked ", other)
+		if is_instance_valid(other):
+			other._disconnect_sequential_lane(self, RoadLane.reverse_move_dir(dir))
+		_sequential_lanes[dir]._lanes.remove_at(idx)
+
+
+func get_side_lane(dir :SideDir) -> RoadLane:
+	return _side_lanes[dir]
+
+
+## function for connecting side lanes by path
+## used for serialization
+func connect_side_lane_path(other_lane_path :NodePath, dir :SideDir) -> void:
+	if other_lane_path and not is_inside_tree():
+		# actual linking will happen in _ready
+		self.set_meta(SIDE_DIR_META[dir], other_lane_path)
+		return
+	var other :RoadLane = self.get_node_or_null(other_lane_path)
+	if other:
+		connect_side_lane(other, dir)
+
+
+## function for cleanly connecting side lanes
+## if other_lane_path doesn't point to the valid RoadLane node, disconnect
+func connect_side_lane(other :RoadLane, dir :SideDir) -> void:
+	if other == self:
+		push_warning("connecting a lane to itself")
+	var dir_back := other_side(dir)
+	if other && self._side_lanes[dir] == other:
+		if other._side_lanes[dir_back] != self:
+			push_warning(self, " was ", SideDir.find_key(dir), " connected to ", other, " but it wasn't connected back. reconnecting the two")
+		else:
+			return #connection is correct already
+	self.disconnect_side_lane(dir)
+	if other == null:
+		return
+	if DEBUG_OUT:
+		print_debug(self, " connecting to ", other, " in direction ", SideDir.find_key(dir))
+	other.disconnect_side_lane(dir_back)
+	self._side_lanes[dir] = other
+	other._side_lanes[dir_back] = self
+
+
+## function for cleanly disconnecting side lanes
+func disconnect_side_lane(dir :SideDir) -> void:
+	var other := self._side_lanes[dir]
+	self._side_lanes[dir] = null # in case if invalid
+	if ! other:
+		return
+	var dir_back := RoadLane.other_side(dir)
+	if DEBUG_OUT:
+		print_debug(self, " disconnecting from ", SideDir.find_key(dir), " linked ", other)
+	if other._side_lanes[dir_back] != self:
+		push_warning(self, " is ", SideDir.find_key(dir), " connected to ", other, " but it isn't connected back" )
+	else:
+		other._side_lanes[dir_back] = null
 
 
 ## Register a car to be connected to (on, following) this lane.

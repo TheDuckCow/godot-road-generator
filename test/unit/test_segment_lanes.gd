@@ -7,8 +7,7 @@ var road_util: RoadUtils
 
 
 func before_each():
-	road_util = RoadUtils.new()
-	road_util.gut = gut
+	road_util = RoadUtils.new(self)
 
 
 func ensure_roadlanes_exist(container:RoadContainer, segs: int = 3):

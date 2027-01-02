@@ -26,20 +26,6 @@ extends Node
 
 signal on_lane_changed(old_lane)
 
-enum MoveDir
-{
-	FORWARD = 1,
-	STOP = 0,
-	BACKWARD = -1
-}
-enum LaneChangeDir
-{
-	RIGHT = 1,
-	CURRENT = 0,
-	LEFT = -1
-}
-
-
 ## Directly assign the path to the [RoadManager] instance, otherwise will assume it
 ## is in the parent hierarchy. Should refer to [RoadManager] nodes only.
 @export var road_manager_path: NodePath
@@ -243,11 +229,11 @@ func _move_along_lane(move_distance: float, update_lane: bool = true) -> Vector3
 	var reached_end := false
 	if check_next_offset > lane_length:
 		while check_next_offset > lane_length: # Target point is past the end of this curve
-			var check_lane = _update_lane.get_node_or_null(_update_lane.lane_next)
+			var check_lane = null if _update_lane.lanes_next_ptr.is_empty() else _update_lane.lanes_next_ptr.get_lane(0)
 			if DEBUG_OUT:
 				print_debug("Agent wrapping to next, path %s vs node %s" % [
-					_update_lane.lane_next, check_lane])
-			if not is_instance_valid(check_lane):
+					_update_lane.lanes_next_ptr._lanes, check_lane])
+			if not check_lane or not is_instance_valid(check_lane):
 				reached_end = true
 				check_next_offset = lane_length
 				break
@@ -256,11 +242,11 @@ func _move_along_lane(move_distance: float, update_lane: bool = true) -> Vector3
 			lane_length = _update_lane.curve.get_baked_length()
 	elif check_next_offset < 0.0:
 		while check_next_offset < 0.0:
-			var check_lane = _update_lane.get_node_or_null(_update_lane.lane_prior)
+			var check_lane = null if _update_lane.lanes_prior_ptr.is_empty() else _update_lane.lanes_prior_ptr.get_lane(0)
 			if DEBUG_OUT:
 				print_debug("Agent wrapping to prior, path %s vs node %s" % [
-					_update_lane.lane_prior, check_lane])
-			if not is_instance_valid(check_lane):
+					_update_lane.lanes_prior_ptr._lanes, check_lane])
+			if not check_lane or not is_instance_valid(check_lane):
 				reached_end = true
 				check_next_offset = 0.0
 				break
@@ -283,14 +269,13 @@ func _move_along_lane(move_distance: float, update_lane: bool = true) -> Vector3
 func change_lane(direction: int) -> int:
 	if !direction:
 		return OK
-	var _new_lane = current_lane
+	var _new_lane := current_lane
 	var dec = sign(direction)
 	while direction != 0:
-		var _new_lane_path = _new_lane.lane_right if direction > 0 else _new_lane.lane_left
-		if not _new_lane_path:
+		_new_lane = _new_lane.lane_right_ptr if direction > 0 else _new_lane.lane_left_ptr
+		if not _new_lane:
 			# push_error("No lane to change to in target direction")
 			return FAILED
-		_new_lane = _new_lane.get_node_or_null(_new_lane_path)
 		if not is_instance_valid(_new_lane):
 			push_error("Invalid target lane change nodepath")
 			return FAILED
@@ -300,67 +285,6 @@ func change_lane(direction: int) -> int:
 		direction -= dec
 	assign_lane(_new_lane)
 	return OK
-
-
-## Returns true if the current lane is going to end soon
-## proximity is a distance until the end of the lane in forward (move_dir == 1)
-## or backward (move_dir == -1) direction
-## Used for decision to change lanes from transition lanes (as there are no direct connection)
-func close_to_lane_end(proximity: float, move_dir: MoveDir) -> bool:
-	if not is_instance_valid(current_lane) || proximity == 0 || move_dir == MoveDir.STOP:
-		return false
-	var link_test = current_lane.lane_next if move_dir == MoveDir.FORWARD else current_lane.lane_prior
-	if link_test:
-		return false
-	var curve: Curve3D = current_lane.curve
-	var offset: float = curve.get_closest_offset(current_lane.to_local(actor.global_transform.origin))
-	var dist: float
-	if move_dir == MoveDir.FORWARD:
-		dist = curve.get_baked_length() - offset
-	else:
-		assert(move_dir == MoveDir.BACKWARD)
-		dist = offset
-	return dist < proximity
-
-
-## Returns how many lanes left (lane_change_dir == -1) or right (lane_change_dir == 1)
-## the road continues forward (move_dir == 1) or backward (move_dir == -1)
-## Used for decision to change lanes from transition lanes (as there are no direct connection)
-func find_continued_lane(lane_change_dir: LaneChangeDir, move_dir: MoveDir) -> int:
-	assert(move_dir != MoveDir.STOP && (lane_change_dir == LaneChangeDir.LEFT || lane_change_dir == LaneChangeDir.RIGHT))
-	var _new_lane = current_lane
-	var count:int = 0
-	while true:
-		var _new_lane_path = _new_lane.lane_right if lane_change_dir == LaneChangeDir.RIGHT else _new_lane.lane_left
-		_new_lane = _new_lane.get_node_or_null(_new_lane_path)
-		if not _new_lane:
-			return 0
-		count += lane_change_dir
-		var link_test = _new_lane.lane_next if move_dir == MoveDir.FORWARD else _new_lane.lane_prior
-		if link_test:
-			return count
-	return 0
-
-
-## Returns how many cars are in the current lane (lane_change_dir == 0)
-## left lane (lane_change_dir == -1) or right lane (lane_change_dir = 1)
-## Used for simple heuristic decision making of traffic balancing
-func cars_in_lane(lane_change_dir: LaneChangeDir) -> int:
-	if not is_instance_valid(current_lane):
-		return -1
-	if lane_change_dir == LaneChangeDir.CURRENT:
-		return len(current_lane.get_vehicles())
-	var _lane_path = current_lane.lane_right if lane_change_dir == LaneChangeDir.RIGHT else current_lane.lane_left
-	var _lane:RoadLane = current_lane.get_node_or_null(_lane_path)
-	if not _lane:
-		return -1;
-	return len(_lane.get_vehicles())
-
-
-## Returns the expect target position based on the closest target pos
-#func get_fwd_tangent_for_position(position: Vector3) -> Vector3:
-#	return Vector3.ZERO
-
 
 #endregion
 # ------------------------------------------------------------------------------
